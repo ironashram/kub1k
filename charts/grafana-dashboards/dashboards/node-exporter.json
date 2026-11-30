@@ -23711,7 +23711,7 @@
         "name": "job",
         "options": [],
         "query": {
-          "query": "label_values(node_uname_info{job=~\"commstack-node|workstations-node\"}, job)",
+          "query": "label_values(node_uname_info{job=~\"commstack-node|workstations-node|vtc-node\"}, job)",
           "refId": "Prometheus-job-Variable-Query"
         },
         "refresh": 1,
