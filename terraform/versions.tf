@@ -18,7 +18,7 @@ terraform {
     }
     synology = {
       source  = "ironashram/synology"
-      version = "0.9.0"
+      version = "0.9.4"
     }
     ct = {
       source  = "poseidon/ct"
