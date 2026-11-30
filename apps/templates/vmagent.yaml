@@ -54,11 +54,23 @@ spec:
           envflag.prefix: VM_
           loggerFormat: json
           remoteWrite.label: "cluster={{ $.Values.environment }}"
+          promscrape.configCheckInterval: 1m
+        extraVolumes:
+          - name: private-scrape-configs
+            configMap:
+              name: vtc-scrape-configs
+              optional: true
+        extraVolumeMounts:
+          - name: private-scrape-configs
+            mountPath: /etc/vmagent/private
+            readOnly: true
         remoteWrite:
           - url: https://vm-{{ $shard }}.{{ $.Values.internalDomain }}/api/v1/write
         config:
           global:
             scrape_interval: 60s
+          scrape_config_files:
+            - /etc/vmagent/private/*.yaml
           scrape_configs:
             - job_name: apiserver
               scheme: https
@@ -408,12 +420,6 @@ spec:
                   labels:
                     instance: {{ $host }}
                 {{- end }}
-            - job_name: mnq-paper
-              static_configs:
-                - targets:
-                    - 'ashram.{{ $.Values.externalDomain }}:9478'
-                  labels:
-                    instance: ashram
             - job_name: commstack-node
               static_configs:
                 - targets:

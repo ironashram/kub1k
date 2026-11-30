@@ -36,7 +36,17 @@ spec:
             configCheckInterval: 30m
             rule:
               - /config/*.yaml
+              - /private/*.yaml
             remoteWrite.url: https://vm-{{ $shard }}.{{ $.Values.internalDomain }}
+          extraVolumes:
+            - name: private-alerting-rules
+              configMap:
+                name: vtc-alerting-rules
+                optional: true
+          extraVolumeMounts:
+            - name: private-alerting-rules
+              mountPath: /private
+              readOnly: true
           datasource:
             url: https://vm-{{ $shard }}.{{ $.Values.internalDomain }}
           notifiers:
