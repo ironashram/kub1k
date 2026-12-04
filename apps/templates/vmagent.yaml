@@ -94,7 +94,7 @@ spec:
                   target_label: endpoint
               metric_relabel_configs:
                 - source_labels: [__name__]
-                  regex: (apiserver|workqueue|rest_client|process|go)_(.+)
+                  regex: apiserver_request_total|apiserver_request_terminations_total|apiserver_request_sli_duration_seconds_(bucket|count)|apiserver_request_duration_seconds_(sum|count)|apiserver_client_certificate_expiration_seconds_(bucket|count)|apiserver_requested_deprecated_apis|aggregator_unavailable_apiservice(_total)?|rest_client_requests_total|workqueue_(adds_total|depth|queue_duration_seconds_bucket)|process_(cpu_seconds_total|resident_memory_bytes)|go_goroutines
                   action: keep
             {{- range $path := list "/metrics" "/metrics/cadvisor" "/metrics/probes" }}
             - job_name: kubelet{{ $path | replace "/metrics" "" | replace "/" "-" }}
@@ -295,7 +295,6 @@ spec:
                 - source_labels: [__meta_kubernetes_endpointslice_port_name]
                   target_label: endpoint
             - job_name: n42-gateway
-              scrape_interval: 10s
               honor_labels: true
               kubernetes_sd_configs:
                 - role: endpointslice

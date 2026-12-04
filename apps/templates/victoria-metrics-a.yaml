@@ -24,7 +24,7 @@ spec:
         server:
           fullnameOverride: victoria-metrics-a
           replicaCount: 1
-          retentionPeriod: 45d
+          retentionPeriod: 1y
           extraArgs:
             envflag.enable: true
             envflag.prefix: VM_
