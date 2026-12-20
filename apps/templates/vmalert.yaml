@@ -48,7 +48,7 @@ spec:
               mountPath: /private
               readOnly: true
           datasource:
-            url: https://vm-{{ $shard }}.{{ $.Values.internalDomain }}
+            url: https://vm.{{ $.Values.internalDomain }}
           notifiers:
             - url: http://alertmanager-0.alertmanager-headless.monitoring.svc:9093
             - url: http://alertmanager-1.alertmanager-headless.monitoring.svc:9093

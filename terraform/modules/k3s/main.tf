@@ -1,6 +1,9 @@
 locals {
-  kubelet_config_dropin      = file("${path.module}/files/kubelet-image-gc.conf")
-  kubelet_config_dropin_path = "/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/50-image-gc.conf"
+  kubelet_config_dropin_dir = "/var/lib/rancher/k3s/agent/etc/kubelet.conf.d"
+  kubelet_config_dropins = {
+    "50-image-gc.conf"          = file("${path.module}/files/kubelet-image-gc.conf")
+    "50-graceful-shutdown.conf" = file("${path.module}/files/kubelet-graceful-shutdown.conf")
+  }
 }
 
 resource "null_resource" "k3s_control_primary" {
@@ -9,19 +12,22 @@ resource "null_resource" "k3s_control_primary" {
     md5_vars           = md5(file("${path.root}/variables.tf"))
     md5_locals         = md5(file("${path.root}/locals.tf"))
     md5_auth_config    = md5(var.apiserver_auth_config_yaml)
-    md5_kubelet_config = md5(local.kubelet_config_dropin)
+    md5_kubelet_config = md5(jsonencode(local.kubelet_config_dropins))
   }
 
   provisioner "local-exec" {
     command = <<-EOT
       set -e
       ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} "echo '${base64encode(var.apiserver_auth_config_yaml)}' | base64 -d | sudo install -m 0644 -D /dev/stdin /etc/rancher/k3s/auth-config.yaml"
-      ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} "echo '${base64encode(local.kubelet_config_dropin)}' | base64 -d | sudo install -m 0600 -D /dev/stdin ${local.kubelet_config_dropin_path}"
+      %{for name, content in local.kubelet_config_dropins~}
+      ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} "echo '${base64encode(content)}' | base64 -d | sudo install -m 0600 -D /dev/stdin ${local.kubelet_config_dropin_dir}/${name}"
+      %{endfor~}
       ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} bash <<'REMOTE'
       set -e
       curl -sfL ${var.k3s_install_script_url} | \
         INSTALL_K3S_VERSION='${var.k3s_version}' \
         INSTALL_K3S_SKIP_SELINUX_RPM=true \
+        INSTALL_K3S_FORCE_RESTART=true \
         INSTALL_K3S_EXEC='server ${var.k3s_extra_args}' \
         sh -
       REMOTE
@@ -38,7 +44,7 @@ resource "null_resource" "k3s_control_ha" {
     md5_vars           = md5(file("${path.root}/variables.tf"))
     md5_locals         = md5(file("${path.root}/locals.tf"))
     md5_auth_config    = md5(var.apiserver_auth_config_yaml)
-    md5_kubelet_config = md5(local.kubelet_config_dropin)
+    md5_kubelet_config = md5(jsonencode(local.kubelet_config_dropins))
   }
 
   provisioner "local-exec" {
@@ -46,12 +52,15 @@ resource "null_resource" "k3s_control_ha" {
       set -e
       TOKEN=$(ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} 'sudo cat /var/lib/rancher/k3s/server/node-token')
       ssh ${var.ssh_user}@${var.control_mgmt_ips[count.index + 1]} "echo '${base64encode(var.apiserver_auth_config_yaml)}' | base64 -d | sudo install -m 0644 -D /dev/stdin /etc/rancher/k3s/auth-config.yaml"
-      ssh ${var.ssh_user}@${var.control_mgmt_ips[count.index + 1]} "echo '${base64encode(local.kubelet_config_dropin)}' | base64 -d | sudo install -m 0600 -D /dev/stdin ${local.kubelet_config_dropin_path}"
+      %{for name, content in local.kubelet_config_dropins~}
+      ssh ${var.ssh_user}@${var.control_mgmt_ips[count.index + 1]} "echo '${base64encode(content)}' | base64 -d | sudo install -m 0600 -D /dev/stdin ${local.kubelet_config_dropin_dir}/${name}"
+      %{endfor~}
       ssh ${var.ssh_user}@${var.control_mgmt_ips[count.index + 1]} bash <<REMOTE
       set -e
       curl -sfL ${var.k3s_install_script_url} | \
         INSTALL_K3S_VERSION='${var.k3s_version}' \
         INSTALL_K3S_SKIP_SELINUX_RPM=true \
+        INSTALL_K3S_FORCE_RESTART=true \
         K3S_TOKEN="$TOKEN" \
         INSTALL_K3S_EXEC='server --server https://${var.control_mgmt_ips[0]}:6443 ${var.k3s_server_join_args}' \
         sh -
@@ -68,19 +77,22 @@ resource "null_resource" "k3s_worker" {
     md5_main           = md5(file("${path.module}/main.tf"))
     md5_vars           = md5(file("${path.root}/variables.tf"))
     md5_locals         = md5(file("${path.root}/locals.tf"))
-    md5_kubelet_config = md5(local.kubelet_config_dropin)
+    md5_kubelet_config = md5(jsonencode(local.kubelet_config_dropins))
   }
 
   provisioner "local-exec" {
     command = <<-EOT
       set -e
       TOKEN=$(ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} 'sudo cat /var/lib/rancher/k3s/server/node-token')
-      ssh ${var.ssh_user}@${var.worker_mgmt_ips[count.index]} "echo '${base64encode(local.kubelet_config_dropin)}' | base64 -d | sudo install -m 0600 -D /dev/stdin ${local.kubelet_config_dropin_path}"
+      %{for name, content in local.kubelet_config_dropins~}
+      ssh ${var.ssh_user}@${var.worker_mgmt_ips[count.index]} "echo '${base64encode(content)}' | base64 -d | sudo install -m 0600 -D /dev/stdin ${local.kubelet_config_dropin_dir}/${name}"
+      %{endfor~}
       ssh ${var.ssh_user}@${var.worker_mgmt_ips[count.index]} bash <<REMOTE
       set -e
       curl -sfL ${var.k3s_install_script_url} | \
         INSTALL_K3S_VERSION='${var.k3s_version}' \
         INSTALL_K3S_SKIP_SELINUX_RPM=true \
+        INSTALL_K3S_FORCE_RESTART=true \
         K3S_URL='https://${var.control_mgmt_ips[0]}:6443' \
         K3S_TOKEN="$TOKEN" \
         sh -

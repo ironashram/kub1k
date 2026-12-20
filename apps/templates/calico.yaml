@@ -34,6 +34,7 @@ spec:
           calicoNetwork:
             bgp: Disabled
             linuxDataplane: BPF
+            linuxPolicySetupTimeoutSeconds: 180
             ipPools:
               - blockSize: 24
                 cidr: 172.27.0.0/21
