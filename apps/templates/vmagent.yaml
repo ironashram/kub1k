@@ -260,7 +260,7 @@ spec:
                 - role: endpointslice
               relabel_configs:
                 - source_labels: [__meta_kubernetes_namespace, __meta_kubernetes_service_name, __meta_kubernetes_endpointslice_port_name]
-                  regex: calico-system;(felix|typha)-metrics-svc;metrics-port|monitoring;(victoria-metrics-[ab]|vmalert-[ab]-victoria-metrics-alert-server|vmagent-[ab]-victoria-metrics-agent|alertmanager);http|monitoring;grafana;http-web
+                  regex: calico-system;(felix|typha)-metrics-svc;metrics-port|monitoring;(victoria-metrics-[ab]|vmalert-[ab]-victoria-metrics-alert-server|vmagent-[ab]-victoria-metrics-agent|alertmanager);http|monitoring;grafana;http-web|monitoring;alloy;http-metrics
                   action: keep
                 - source_labels: [__meta_kubernetes_service_name]
                   target_label: job
@@ -419,6 +419,13 @@ spec:
                   labels:
                     instance: {{ $host }}
                 {{- end }}
+            - job_name: loki
+              scheme: https
+              static_configs:
+                - targets:
+                    - 'logs.{{ $.Values.externalDomain }}:443'
+                  labels:
+                    instance: yggdrasil
             - job_name: commstack-node
               static_configs:
                 - targets:

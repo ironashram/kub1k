@@ -81,6 +81,13 @@ spec:
                   prometheusType: VictoriaMetrics
                   httpMethod: POST
                   timeInterval: 60s
+              - name: Loki
+                type: loki
+                uid: loki
+                url: https://logs.{{ .Values.externalDomain }}
+                access: proxy
+                jsonData:
+                  maxLines: 1000
               - name: Alertmanager
                 type: alertmanager
                 uid: alertmanager

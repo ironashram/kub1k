@@ -1,0 +1,165 @@
+{
+  "uid": "logs",
+  "title": "Logs",
+  "description": "Journal, kernel, audit, pod and Kubernetes event logs from Loki.",
+  "tags": ["logs", "loki"],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "graphTooltip": 0,
+  "refresh": "",
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "annotations": { "list": [] },
+  "links": [],
+  "templating": {
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Data source",
+        "type": "datasource",
+        "query": "loki",
+        "regex": "",
+        "refresh": 1,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "current": { "selected": true, "text": "Loki", "value": "loki" }
+      },
+      {
+        "name": "node_name",
+        "label": "Host",
+        "type": "query",
+        "datasource": { "type": "loki", "uid": "${datasource}" },
+        "query": { "label": "node_name", "refId": "node_name", "stream": "{site=~\".+\"}", "type": 1 },
+        "refresh": 2,
+        "sort": 1,
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "options": [],
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] }
+      },
+      {
+        "name": "job",
+        "label": "Log type",
+        "type": "query",
+        "datasource": { "type": "loki", "uid": "${datasource}" },
+        "query": { "label": "job", "refId": "job", "stream": "{site=~\".+\", node_name=~\"$node_name\"}", "type": 1 },
+        "refresh": 2,
+        "sort": 1,
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".+",
+        "multi": true,
+        "options": [],
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] }
+      },
+      {
+        "name": "unit",
+        "label": "Unit",
+        "type": "query",
+        "datasource": { "type": "loki", "uid": "${datasource}" },
+        "query": { "label": "unit", "refId": "unit", "stream": "{job=~\"$job\", node_name=~\"$node_name\"}", "type": 1 },
+        "refresh": 2,
+        "sort": 1,
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "options": [],
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] }
+      },
+      {
+        "name": "level",
+        "label": "Level",
+        "type": "custom",
+        "query": "critical,fatal,error,warn,info,debug,unknown",
+        "hide": 0,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "options": [],
+        "current": { "selected": true, "text": ["All"], "value": ["$__all"] }
+      },
+      {
+        "name": "search",
+        "label": "Line filter",
+        "description": "Raw LogQL, for example: |= \"Accepted\"",
+        "type": "textbox",
+        "query": "",
+        "hide": 0,
+        "options": [],
+        "current": { "selected": true, "text": "", "value": "" }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Lines by host and type",
+      "type": "timeseries",
+      "datasource": { "type": "loki", "uid": "${datasource}" },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "${datasource}" },
+          "editorMode": "code",
+          "queryType": "range",
+          "expr": "sum by (node_name, job) (count_over_time({job=~\"$job\", node_name=~\"$node_name\", unit=~\"$unit\"} ${search:raw} | detected_level=~\"$level\" [$__auto]))",
+          "legendFormat": "{{node_name}} {{job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 0,
+            "stacking": { "group": "A", "mode": "normal" }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": { "calcs": ["sum"], "displayMode": "table", "placement": "right", "showLegend": true, "sortBy": "Total", "sortDesc": true },
+        "tooltip": { "mode": "multi", "sort": "desc", "hideZeros": true }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Logs",
+      "type": "logs",
+      "datasource": { "type": "loki", "uid": "${datasource}" },
+      "gridPos": { "h": 24, "w": 24, "x": 0, "y": 7 },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "${datasource}" },
+          "editorMode": "code",
+          "queryType": "range",
+          "direction": "backward",
+          "maxLines": 1000,
+          "expr": "{job=~\"$job\", node_name=~\"$node_name\", unit=~\"$unit\"} ${search:raw} | detected_level=~\"$level\""
+        }
+      ],
+      "options": {
+        "dedupStrategy": "none",
+        "enableInfiniteScrolling": true,
+        "enableLogDetails": true,
+        "prettifyLogMessage": false,
+        "showCommonLabels": false,
+        "showLabels": false,
+        "showTime": true,
+        "sortOrder": "Descending",
+        "wrapLogMessage": true
+      }
+    }
+  ]
+}
