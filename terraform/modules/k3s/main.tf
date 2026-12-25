@@ -1,6 +1,8 @@
 locals {
   kubelet_config_dropin      = file("${path.module}/files/kubelet-image-gc.conf")
   kubelet_config_dropin_path = "/var/lib/rancher/k3s/agent/etc/kubelet.conf.d/50-image-gc.conf"
+  audit_policy               = file("${path.module}/files/audit-policy.yaml")
+  k3s_restart_lock           = "/tmp/${var.cluster_name}-k3s-restart.lock"
 }
 
 resource "null_resource" "k3s_control_primary" {
@@ -9,13 +11,17 @@ resource "null_resource" "k3s_control_primary" {
     md5_vars           = md5(file("${path.root}/variables.tf"))
     md5_locals         = md5(file("${path.root}/locals.tf"))
     md5_auth_config    = md5(var.apiserver_auth_config_yaml)
+    md5_audit_policy   = md5(local.audit_policy)
     md5_kubelet_config = md5(local.kubelet_config_dropin)
   }
 
   provisioner "local-exec" {
     command = <<-EOT
       set -e
+      exec 9>${local.k3s_restart_lock}
+      flock 9
       ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} "echo '${base64encode(var.apiserver_auth_config_yaml)}' | base64 -d | sudo install -m 0644 -D /dev/stdin /etc/rancher/k3s/auth-config.yaml"
+      ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} "echo '${base64encode(local.audit_policy)}' | base64 -d | sudo install -m 0644 -D /dev/stdin /etc/rancher/k3s/audit-policy.yaml"
       ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} "echo '${base64encode(local.kubelet_config_dropin)}' | base64 -d | sudo install -m 0600 -D /dev/stdin ${local.kubelet_config_dropin_path}"
       ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} bash <<'REMOTE'
       set -e
@@ -39,6 +45,7 @@ resource "null_resource" "k3s_control_ha" {
     md5_vars           = md5(file("${path.root}/variables.tf"))
     md5_locals         = md5(file("${path.root}/locals.tf"))
     md5_auth_config    = md5(var.apiserver_auth_config_yaml)
+    md5_audit_policy   = md5(local.audit_policy)
     md5_kubelet_config = md5(local.kubelet_config_dropin)
   }
 
@@ -46,7 +53,10 @@ resource "null_resource" "k3s_control_ha" {
     command = <<-EOT
       set -e
       TOKEN=$(ssh ${var.ssh_user}@${var.control_mgmt_ips[0]} 'sudo cat /var/lib/rancher/k3s/server/node-token')
+      exec 9>${local.k3s_restart_lock}
+      flock 9
       ssh ${var.ssh_user}@${var.control_mgmt_ips[count.index + 1]} "echo '${base64encode(var.apiserver_auth_config_yaml)}' | base64 -d | sudo install -m 0644 -D /dev/stdin /etc/rancher/k3s/auth-config.yaml"
+      ssh ${var.ssh_user}@${var.control_mgmt_ips[count.index + 1]} "echo '${base64encode(local.audit_policy)}' | base64 -d | sudo install -m 0644 -D /dev/stdin /etc/rancher/k3s/audit-policy.yaml"
       ssh ${var.ssh_user}@${var.control_mgmt_ips[count.index + 1]} "echo '${base64encode(local.kubelet_config_dropin)}' | base64 -d | sudo install -m 0600 -D /dev/stdin ${local.kubelet_config_dropin_path}"
       ssh ${var.ssh_user}@${var.control_mgmt_ips[count.index + 1]} bash <<REMOTE
       set -e

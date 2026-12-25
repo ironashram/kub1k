@@ -23,6 +23,7 @@ locals {
     "--kube-proxy-arg=metrics-bind-address=${var.k3s_kube_bind_address}",
     "--kube-scheduler-arg=bind-address=${var.k3s_kube_bind_address}",
     "--kube-apiserver-arg=authentication-config=/etc/rancher/k3s/auth-config.yaml",
+    local.k3s_audit_args,
     "--flannel-backend=none",
     "--disable-kube-proxy",
     "--disable-network-policy",
@@ -30,6 +31,14 @@ locals {
     "--disable=servicelb",
     "--disable=coredns",
     "--tls-san=${var.control_plane_vip}"
+  ])
+
+  k3s_audit_args = join(" ", [
+    "--kube-apiserver-arg=audit-policy-file=/etc/rancher/k3s/audit-policy.yaml",
+    "--kube-apiserver-arg=audit-log-path=/var/log/k3s-audit/audit.log",
+    "--kube-apiserver-arg=audit-log-maxsize=50",
+    "--kube-apiserver-arg=audit-log-maxbackup=4",
+    "--kube-apiserver-arg=audit-log-maxage=7",
   ])
 
   k3s_server_join_args = join(" ", [
@@ -41,6 +50,7 @@ locals {
     "--kube-proxy-arg=metrics-bind-address=${var.k3s_kube_bind_address}",
     "--kube-scheduler-arg=bind-address=${var.k3s_kube_bind_address}",
     "--kube-apiserver-arg=authentication-config=/etc/rancher/k3s/auth-config.yaml",
+    local.k3s_audit_args,
     "--flannel-backend=none",
     "--disable-kube-proxy",
     "--disable-network-policy",

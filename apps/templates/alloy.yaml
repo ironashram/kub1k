@@ -208,6 +208,37 @@ spec:
                 forward_to = [loki.write.default.receiver]
               }
 
+              local.file_match "k8s_audit" {
+                path_targets = [{
+                  __path__  = "/var/log/k3s-audit/audit.log",
+                  job       = "k8s-audit",
+                  node_name = sys.env("HOSTNAME"),
+                }]
+              }
+
+              loki.source.file "k8s_audit" {
+                targets    = local.file_match.k8s_audit.targets
+                forward_to = [loki.process.k8s_audit.receiver]
+              }
+
+              loki.process "k8s_audit" {
+                stage.json {
+                  expressions = { time = "requestReceivedTimestamp" }
+                }
+
+                stage.timestamp {
+                  source = "time"
+                  format = "RFC3339Nano"
+                }
+
+                stage.drop {
+                  older_than          = "167h"
+                  drop_counter_reason = "too_old_for_loki"
+                }
+
+                forward_to = [loki.write.default.receiver]
+              }
+
               discovery.kubernetes "pods" {
                 role = "pod"
                 selectors {
