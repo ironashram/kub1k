@@ -223,7 +223,16 @@ spec:
 
               loki.process "k8s_audit" {
                 stage.json {
-                  expressions = { time = "requestReceivedTimestamp" }
+                  expressions = {
+                    time = "requestReceivedTimestamp",
+                    user = "user.username",
+                  }
+                }
+
+                stage.drop {
+                  source              = "user"
+                  value               = "k3s-cloud-controller-manager"
+                  drop_counter_reason = "k3s_internal"
                 }
 
                 stage.timestamp {
