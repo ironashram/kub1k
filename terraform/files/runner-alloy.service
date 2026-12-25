@@ -1,0 +1,15 @@
+[Unit]
+Description=Alloy log agent
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStartPre=-/usr/bin/docker rm -f alloy
+ExecStart=/usr/bin/docker run --rm --name alloy --hostname %H --pull always --memory 512m -v /etc/alloy:/etc/alloy:ro -v /var/lib/alloy:/var/lib/alloy -v /var/log/journal:/var/log/journal:ro -v /var/log/audit:/var/log/audit:ro grafana/alloy:latest run --disable-reporting --storage.path=/var/lib/alloy /etc/alloy/config.alloy
+ExecStop=/usr/bin/docker stop alloy
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

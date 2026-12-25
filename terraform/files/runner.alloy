@@ -1,0 +1,146 @@
+logging {
+  level  = "info"
+  format = "logfmt"
+}
+
+loki.write "default" {
+  external_labels = {
+    site      = "home",
+    node_name = constants.hostname,
+  }
+
+  endpoint {
+    url                 = "https://logs.m1k.cloud/loki/api/v1/push"
+    max_backoff_retries = 0
+  }
+}
+
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__transport"]
+    regex         = "kernel"
+    target_label  = "job"
+    replacement   = "node/kernel"
+  }
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    regex         = "(.+\\.service)"
+    target_label  = "unit"
+  }
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    regex         = "(sshd|systemd-coredump)@.+\\.service"
+    target_label  = "unit"
+    replacement   = "$1@.service"
+  }
+
+  rule {
+    source_labels = ["__journal__transport", "__journal_priority_keyword"]
+    regex         = "(?:kernel|syslog|journal);(?:emerg|alert|crit)"
+    target_label  = "level"
+    replacement   = "critical"
+  }
+
+  rule {
+    source_labels = ["__journal__transport", "__journal_priority_keyword"]
+    regex         = "(?:kernel|syslog|journal);err"
+    target_label  = "level"
+    replacement   = "error"
+  }
+
+  rule {
+    source_labels = ["__journal__transport", "__journal_priority_keyword"]
+    regex         = "(?:kernel|syslog|journal);warning"
+    target_label  = "level"
+    replacement   = "warn"
+  }
+
+  rule {
+    source_labels = ["__journal__transport", "__journal_priority_keyword"]
+    regex         = "(?:kernel|syslog|journal);(?:notice|info)"
+    target_label  = "level"
+    replacement   = "info"
+  }
+
+  rule {
+    source_labels = ["__journal__transport", "__journal_priority_keyword"]
+    regex         = "(?:kernel|syslog|journal);debug"
+    target_label  = "level"
+    replacement   = "debug"
+  }
+
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    target_label  = "syslog_identifier"
+  }
+
+  rule {
+    source_labels = ["__journal__pid"]
+    target_label  = "pid"
+  }
+}
+
+loki.source.journal "journal" {
+  path    = "/var/log/journal"
+  max_age = "167h"
+  labels  = {
+    job = "node/journal",
+  }
+  relabel_rules = loki.relabel.journal.rules
+  forward_to    = [loki.process.journal.receiver]
+}
+
+loki.process "journal" {
+  stage.structured_metadata {
+    values = {
+      level             = "",
+      pid               = "",
+      syslog_identifier = "",
+    }
+  }
+
+  stage.label_drop {
+    values = ["level", "pid", "syslog_identifier"]
+  }
+
+  stage.drop {
+    older_than          = "167h"
+    drop_counter_reason = "too_old_for_loki"
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+local.file_match "audit" {
+  path_targets = [{
+    __path__ = "/var/log/audit/audit.log",
+    job      = "node/audit",
+  }]
+}
+
+loki.source.file "audit" {
+  targets    = local.file_match.audit.targets
+  forward_to = [loki.process.audit.receiver]
+}
+
+loki.process "audit" {
+  stage.regex {
+    expression = "^type=\\S+ msg=audit\\((?P<time>\\d+\\.\\d+):"
+  }
+
+  stage.timestamp {
+    source = "time"
+    format = "Unix"
+  }
+
+  stage.drop {
+    older_than          = "167h"
+    drop_counter_reason = "too_old_for_loki"
+  }
+
+  forward_to = [loki.write.default.receiver]
+}

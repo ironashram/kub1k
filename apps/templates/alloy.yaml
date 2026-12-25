@@ -177,6 +177,37 @@ spec:
                 forward_to = [loki.write.default.receiver]
               }
 
+              local.file_match "audit" {
+                path_targets = [{
+                  __path__  = "/var/log/audit/audit.log",
+                  job       = "node/audit",
+                  node_name = sys.env("HOSTNAME"),
+                }]
+              }
+
+              loki.source.file "audit" {
+                targets    = local.file_match.audit.targets
+                forward_to = [loki.process.audit.receiver]
+              }
+
+              loki.process "audit" {
+                stage.regex {
+                  expression = "^type=\\S+ msg=audit\\((?P<time>\\d+\\.\\d+):"
+                }
+
+                stage.timestamp {
+                  source = "time"
+                  format = "Unix"
+                }
+
+                stage.drop {
+                  older_than          = "167h"
+                  drop_counter_reason = "too_old_for_loki"
+                }
+
+                forward_to = [loki.write.default.receiver]
+              }
+
               discovery.kubernetes "pods" {
                 role = "pod"
                 selectors {

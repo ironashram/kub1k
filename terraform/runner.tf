@@ -14,18 +14,21 @@ locals {
 data "ct_config" "runner_ignition" {
   strict = true
   content = templatefile("${path.module}/templates/runner.yaml.tmpl", {
-    hostname       = local.runner_name
-    mac            = var.runner_mac
-    ip             = var.runner_mgmt_ip
-    gateway        = "${var.mgmt_ip_base}.1"
-    dns1           = var.dns1
-    dns2           = var.dns2
-    ssh_public_key = local.ssh_public_key
-    password_hash  = local.console_password_hash
-    repos          = local.runner_repos
-    setup_b64      = base64encode(file("${path.module}/files/runner-setup.sh"))
-    env_b64        = base64encode(local.runner_env)
-    pat_b64        = base64encode(data.vault_generic_secret.runner.data["github_token"])
+    hostname         = local.runner_name
+    mac              = var.runner_mac
+    ip               = var.runner_mgmt_ip
+    gateway          = "${var.mgmt_ip_base}.1"
+    dns1             = var.dns1
+    dns2             = var.dns2
+    ssh_public_key   = local.ssh_public_key
+    password_hash    = local.console_password_hash
+    audit_rules_b64  = base64encode(file("${path.module}/files/audit.rules"))
+    repos            = local.runner_repos
+    setup_b64        = base64encode(file("${path.module}/files/runner-setup.sh"))
+    env_b64          = base64encode(local.runner_env)
+    pat_b64          = base64encode(data.vault_generic_secret.runner.data["github_token"])
+    alloy_config_b64 = base64encode(file("${path.module}/files/runner.alloy"))
+    alloy_unit_b64   = base64encode(file("${path.module}/files/runner-alloy.service"))
   })
 }
 

@@ -2,14 +2,15 @@ data "ct_config" "control_ignition" {
   count  = var.control_count
   strict = true
   content = templatefile("${path.module}/templates/node.yaml.tmpl", {
-    hostname       = local.control_names[count.index]
-    mac            = local.control_mgmt_macs[count.index]
-    ip             = local.control_mgmt_ips[count.index]
-    gateway        = "${var.mgmt_ip_base}.1"
-    dns1           = var.dns1
-    dns2           = var.dns2
-    ssh_public_key = local.ssh_public_key
-    password_hash  = local.console_password_hash
+    hostname        = local.control_names[count.index]
+    mac             = local.control_mgmt_macs[count.index]
+    ip              = local.control_mgmt_ips[count.index]
+    gateway         = "${var.mgmt_ip_base}.1"
+    dns1            = var.dns1
+    dns2            = var.dns2
+    ssh_public_key  = local.ssh_public_key
+    password_hash   = local.console_password_hash
+    audit_rules_b64 = base64encode(file("${path.module}/files/audit.rules"))
   })
 }
 
@@ -69,14 +70,15 @@ data "ct_config" "worker_ignition" {
   count  = var.worker_count
   strict = true
   content = templatefile("${path.module}/templates/node.yaml.tmpl", {
-    hostname       = local.worker_names[count.index]
-    mac            = local.worker_mgmt_macs[count.index]
-    ip             = local.worker_mgmt_ips[count.index]
-    gateway        = "${var.mgmt_ip_base}.1"
-    dns1           = var.dns1
-    dns2           = var.dns2
-    ssh_public_key = local.ssh_public_key
-    password_hash  = local.console_password_hash
+    hostname        = local.worker_names[count.index]
+    mac             = local.worker_mgmt_macs[count.index]
+    ip              = local.worker_mgmt_ips[count.index]
+    gateway         = "${var.mgmt_ip_base}.1"
+    dns1            = var.dns1
+    dns2            = var.dns2
+    ssh_public_key  = local.ssh_public_key
+    password_hash   = local.console_password_hash
+    audit_rules_b64 = base64encode(file("${path.module}/files/audit.rules"))
   })
 }
 

@@ -35,8 +35,22 @@ storage:
         inline: |
           REBOOT_STRATEGY=off
           SERVER=disabled
+    - path: /etc/audit/rules.d/30-baseline.rules
+      mode: 0640
+      overwrite: true
+      contents:
+        source: "data:;base64,${audit_rules_b64}"
+    - path: /etc/audit/rules.d/99-default.rules
+      mode: 0640
+      overwrite: true
+      contents:
+        source: "data:,"
 systemd:
   units:
+    - name: auditd.service
+      enabled: true
+    - name: audit-rules.service
+      enabled: true
     - name: qemu-guest-agent.service
       enabled: true
     - name: coreos-metadata.service

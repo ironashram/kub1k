@@ -50,8 +50,34 @@ storage:
       overwrite: true
       contents:
         source: "data:;base64,${pat_b64}"
+    - path: /etc/audit/rules.d/30-baseline.rules
+      mode: 0640
+      overwrite: true
+      contents:
+        source: "data:;base64,${audit_rules_b64}"
+    - path: /etc/audit/rules.d/99-default.rules
+      mode: 0640
+      overwrite: true
+      contents:
+        source: "data:,"
+    - path: /etc/alloy/config.alloy
+      mode: 0644
+      overwrite: true
+      contents:
+        source: "data:;base64,${alloy_config_b64}"
+    - path: /etc/systemd/system/alloy.service
+      mode: 0644
+      overwrite: true
+      contents:
+        source: "data:;base64,${alloy_unit_b64}"
 systemd:
   units:
+    - name: auditd.service
+      enabled: true
+    - name: audit-rules.service
+      enabled: true
+    - name: alloy.service
+      enabled: true
     - name: qemu-guest-agent.service
       enabled: true
     - name: docker.service
