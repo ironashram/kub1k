@@ -17,7 +17,7 @@ spec:
   source:
     chart: n42-gateway
     repoURL: https://n42-gateway.github.io/charts
-    targetRevision: 0.17.0
+    targetRevision: 0.17.1
     helm:
       valuesObject:
         controller:
