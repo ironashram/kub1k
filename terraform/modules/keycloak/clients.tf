@@ -58,8 +58,6 @@ resource "keycloak_openid_client" "service" {
   valid_redirect_uris = each.value.redirect_uris
   web_origins         = each.value.web_origins
   admin_url           = each.value.root_url
-
-  depends_on = [keycloak_generic_role_mapper.roles_scope_admins]
 }
 
 resource "keycloak_client_scope_assignments" "service" {
@@ -83,6 +81,14 @@ resource "keycloak_openid_user_realm_role_protocol_mapper" "groups" {
   add_to_userinfo     = true
 }
 
+resource "keycloak_generic_role_mapper" "service_admins" {
+  for_each = toset(["argocd", "grafana", "headlamp", "vault"])
+
+  realm_id  = keycloak_realm.realm.id
+  client_id = keycloak_openid_client.service[each.key].id
+  role_id   = keycloak_role.admins.id
+}
+
 resource "keycloak_openid_client" "additional" {
   count = length(var.additional_clients)
 
@@ -100,8 +106,6 @@ resource "keycloak_openid_client" "additional" {
   valid_redirect_uris = var.additional_clients[count.index].redirect_uris
   web_origins         = var.additional_clients[count.index].web_origins
   admin_url           = var.additional_clients[count.index].root_url
-
-  depends_on = [keycloak_generic_role_mapper.roles_scope_admins]
 }
 
 resource "keycloak_client_scope_assignments" "additional" {
@@ -144,8 +148,6 @@ resource "keycloak_openid_client" "vaultwarden" {
   admin_url           = "https://vaultwarden.${var.external_domain}"
 
   access_token_lifespan = "1800"
-
-  depends_on = [keycloak_generic_role_mapper.roles_scope_admins]
 }
 
 resource "keycloak_client_scope_assignments" "vaultwarden" {
