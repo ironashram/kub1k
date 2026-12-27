@@ -76,16 +76,10 @@ resource "keycloak_realm" "realm" {
   }
 }
 
-resource "keycloak_realm_default_client_scopes" "realm" {
-  realm_id = keycloak_realm.realm.id
-  default_scopes = [
-    "profile",
-    "email",
-    "roles",
-    "web-origins",
-    "acr",
-    "basic",
-  ]
+resource "keycloak_client_scope_assignments" "realm" {
+  realm_id        = keycloak_realm.realm.id
+  default_scopes  = local.default_client_scopes
+  optional_scopes = local.optional_client_scopes
 }
 
 resource "keycloak_role" "admins" {

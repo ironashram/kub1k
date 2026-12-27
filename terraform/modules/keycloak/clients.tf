@@ -51,26 +51,23 @@ resource "keycloak_openid_client" "service" {
   access_type                  = "CONFIDENTIAL"
   standard_flow_enabled        = true
   direct_access_grants_enabled = false
+  full_scope_allowed           = false
 
   root_url            = each.value.root_url
   base_url            = "/"
   valid_redirect_uris = each.value.redirect_uris
   web_origins         = each.value.web_origins
   admin_url           = each.value.root_url
+
+  depends_on = [keycloak_generic_role_mapper.roles_scope_admins]
 }
 
-resource "keycloak_openid_client_default_scopes" "service" {
-  for_each  = keycloak_openid_client.service
-  realm_id  = keycloak_realm.realm.id
-  client_id = each.value.id
-  default_scopes = [
-    "profile",
-    "email",
-    "roles",
-    "web-origins",
-    "acr",
-    "basic",
-  ]
+resource "keycloak_client_scope_assignments" "service" {
+  for_each        = keycloak_openid_client.service
+  realm_id        = keycloak_realm.realm.id
+  client_id       = each.value.id
+  default_scopes  = local.default_client_scopes
+  optional_scopes = local.optional_client_scopes
 }
 
 resource "keycloak_openid_user_realm_role_protocol_mapper" "groups" {
@@ -96,26 +93,23 @@ resource "keycloak_openid_client" "additional" {
   access_type                  = "CONFIDENTIAL"
   standard_flow_enabled        = true
   direct_access_grants_enabled = false
+  full_scope_allowed           = false
 
   root_url            = var.additional_clients[count.index].root_url
   base_url            = "/"
   valid_redirect_uris = var.additional_clients[count.index].redirect_uris
   web_origins         = var.additional_clients[count.index].web_origins
   admin_url           = var.additional_clients[count.index].root_url
+
+  depends_on = [keycloak_generic_role_mapper.roles_scope_admins]
 }
 
-resource "keycloak_openid_client_default_scopes" "additional" {
-  count     = length(var.additional_clients)
-  realm_id  = keycloak_realm.realm.id
-  client_id = keycloak_openid_client.additional[count.index].id
-  default_scopes = [
-    "profile",
-    "email",
-    "roles",
-    "web-origins",
-    "acr",
-    "basic",
-  ]
+resource "keycloak_client_scope_assignments" "additional" {
+  count           = length(var.additional_clients)
+  realm_id        = keycloak_realm.realm.id
+  client_id       = keycloak_openid_client.additional[count.index].id
+  default_scopes  = local.default_client_scopes
+  optional_scopes = local.optional_client_scopes
 }
 
 resource "keycloak_openid_user_realm_role_protocol_mapper" "additional_groups" {
@@ -141,6 +135,7 @@ resource "keycloak_openid_client" "vaultwarden" {
   access_type                  = "CONFIDENTIAL"
   standard_flow_enabled        = true
   direct_access_grants_enabled = false
+  full_scope_allowed           = false
 
   root_url            = "https://vaultwarden.${var.external_domain}"
   base_url            = "/"
@@ -149,19 +144,15 @@ resource "keycloak_openid_client" "vaultwarden" {
   admin_url           = "https://vaultwarden.${var.external_domain}"
 
   access_token_lifespan = "1800"
+
+  depends_on = [keycloak_generic_role_mapper.roles_scope_admins]
 }
 
-resource "keycloak_openid_client_default_scopes" "vaultwarden" {
-  realm_id  = keycloak_realm.realm.id
-  client_id = keycloak_openid_client.vaultwarden.id
-  default_scopes = [
-    "profile",
-    "email",
-    "roles",
-    "web-origins",
-    "acr",
-    "basic",
-  ]
+resource "keycloak_client_scope_assignments" "vaultwarden" {
+  realm_id        = keycloak_realm.realm.id
+  client_id       = keycloak_openid_client.vaultwarden.id
+  default_scopes  = local.default_client_scopes
+  optional_scopes = local.optional_client_scopes
 }
 
 resource "keycloak_openid_user_realm_role_protocol_mapper" "vaultwarden_groups" {
@@ -191,6 +182,7 @@ resource "keycloak_saml_client" "veeam" {
   force_name_id_format      = true
   force_post_binding        = true
   include_authn_statement   = true
+  full_scope_allowed        = false
 
   valid_redirect_uris         = ["https://vbr.${var.external_domain}/oauth/Saml2/Acs"]
   assertion_consumer_post_url = "https://vbr.${var.external_domain}/oauth/Saml2/Acs"
@@ -218,4 +210,10 @@ resource "keycloak_generic_protocol_mapper" "veeam_roles" {
     "attribute.nameformat" = "URI Reference"
     "single"               = "false"
   }
+}
+
+resource "keycloak_generic_role_mapper" "veeam_admins" {
+  realm_id  = keycloak_realm.realm.id
+  client_id = keycloak_saml_client.veeam.id
+  role_id   = keycloak_role.admins.id
 }
