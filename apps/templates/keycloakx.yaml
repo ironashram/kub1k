@@ -21,7 +21,7 @@ spec:
     targetRevision: 7.4.1
     helm:
       valuesObject:
-        replicas: 2
+        replicas: 1
         args:
           - start
         http:
