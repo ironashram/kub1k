@@ -45,7 +45,7 @@ spec:
           enabled: true
           prometheusMetricsEnabled: true
         kubernetesServiceEndpoint:
-          host: "{{ .Values.k8sEndpoint }}"
+          host: "127.0.0.1"
           port: "6443"
   destination:
     name: in-cluster

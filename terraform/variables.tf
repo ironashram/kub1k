@@ -27,7 +27,7 @@ variable "lb_pool_cidr" {
 }
 
 variable "control_plane_vip" {
-  description = "Floating VIP for the k3s control plane, managed by kube-vip"
+  description = "Floating VIP for the k3s control plane, managed by keepalived"
   default     = "10.78.0.10"
 }
 

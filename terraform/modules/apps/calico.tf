@@ -26,12 +26,6 @@ resource "helm_release" "calico" {
 
   values = [
     yamlencode(local.calico_app.spec.source.helm.valuesObject),
-    yamlencode({
-      kubernetesServiceEndpoint = {
-        host = var.control_plane_vip
-        port = "6443"
-      }
-    }),
   ]
 
   lifecycle {

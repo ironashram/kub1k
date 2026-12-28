@@ -13,7 +13,7 @@ This repository contains the OpenTofu code and Argo CD applications for deployin
 
 ## Overview
 
-kub1k is a K3s cluster on Flatcar Container Linux, running as VMs on Synology Virtual Machine Manager. The number of control plane nodes (embedded etcd) and dedicated workers is set by `control_count` and `worker_count`, and `label_controls_as_worker` lets the control plane nodes run workloads too. OpenTofu provisions the VMs, installs K3s and bootstraps Calico, CoreDNS, kube-vip and Argo CD. From there an Argo CD app of apps deploys everything else.
+kub1k is a K3s cluster on Flatcar Container Linux, running as VMs on Synology Virtual Machine Manager. The number of control plane nodes (embedded etcd) and dedicated workers is set by `control_count` and `worker_count`, and `label_controls_as_worker` lets the control plane nodes run workloads too. OpenTofu provisions the VMs, installs K3s and bootstraps Calico, CoreDNS and Argo CD. keepalived runs on the control plane nodes and holds the API server VIP. From there an Argo CD app of apps deploys everything else.
 
 The following components are part of this setup:
 
@@ -23,7 +23,7 @@ The following components are part of this setup:
 | Argo CD                             | https://github.com/argoproj/argo-cd                                       |
 | Calico                              | https://github.com/projectcalico/calico                                   |
 | CoreDNS                             | https://github.com/coredns/coredns                                        |
-| kube-vip                            | https://github.com/kube-vip/kube-vip                                      |
+| keepalived                          | https://github.com/acassen/keepalived                                     |
 | MetalLB                             | https://github.com/metallb/metallb                                        |
 | n42-gateway                         | https://github.com/n42-gateway/n42-gateway                                |
 | cert-manager                        | https://github.com/cert-manager/cert-manager                              |

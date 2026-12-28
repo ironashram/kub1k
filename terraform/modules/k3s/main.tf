@@ -6,6 +6,8 @@ locals {
 }
 
 resource "null_resource" "k3s_control_primary" {
+  depends_on = [null_resource.keepalived]
+
   triggers = {
     md5_main           = md5(file("${path.module}/main.tf"))
     md5_vars           = md5(file("${path.root}/variables.tf"))
