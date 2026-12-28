@@ -24,6 +24,7 @@ locals {
     "--kube-scheduler-arg=bind-address=${var.k3s_kube_bind_address}",
     "--kube-apiserver-arg=authentication-config=/etc/rancher/k3s/auth-config.yaml",
     local.k3s_audit_args,
+    local.k3s_timeout_args,
     "--flannel-backend=none",
     "--disable-kube-proxy",
     "--disable-network-policy",
@@ -41,6 +42,20 @@ locals {
     "--kube-apiserver-arg=audit-log-maxage=7",
   ])
 
+  k3s_timeout_args = join(" ", [
+    "--etcd-arg=heartbeat-interval=1000",
+    "--etcd-arg=election-timeout=10000",
+    "--kube-controller-manager-arg=leader-elect-lease-duration=60s",
+    "--kube-controller-manager-arg=leader-elect-renew-deadline=40s",
+    "--kube-controller-manager-arg=leader-elect-retry-period=5s",
+    "--kube-scheduler-arg=leader-elect-lease-duration=60s",
+    "--kube-scheduler-arg=leader-elect-renew-deadline=40s",
+    "--kube-scheduler-arg=leader-elect-retry-period=5s",
+    "--kube-cloud-controller-manager-arg=leader-elect-lease-duration=60s",
+    "--kube-cloud-controller-manager-arg=leader-elect-renew-deadline=40s",
+    "--kube-cloud-controller-manager-arg=leader-elect-retry-period=5s",
+  ])
+
   k3s_server_join_args = join(" ", [
     "--cluster-cidr=${var.k3s_cluster_cidr}",
     "--service-cidr=${var.k3s_service_cidr}",
@@ -51,6 +66,7 @@ locals {
     "--kube-scheduler-arg=bind-address=${var.k3s_kube_bind_address}",
     "--kube-apiserver-arg=authentication-config=/etc/rancher/k3s/auth-config.yaml",
     local.k3s_audit_args,
+    local.k3s_timeout_args,
     "--flannel-backend=none",
     "--disable-kube-proxy",
     "--disable-network-policy",
