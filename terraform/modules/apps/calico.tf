@@ -7,12 +7,33 @@ data "http" "calico_crd_url" {
   url = "https://raw.githubusercontent.com/projectcalico/calico/v${local.calico_version}/manifests/operator-crds.yaml"
 }
 
-resource "kubectl_manifest" "calico_crds" {
-  yaml_body = data.http.calico_crd_url.response_body
+data "kubectl_file_documents" "calico_crds" {
+  content = data.http.calico_crd_url.response_body
+}
+
+resource "kubectl_manifest" "calico_crd" {
+  for_each = data.kubectl_file_documents.calico_crds.manifests
+
+  yaml_body         = each.value
+  server_side_apply = true
+  force_conflicts   = true
+  apply_only        = true
+
+  lifecycle {
+    ignore_changes = all
+  }
+}
+
+removed {
+  from = kubectl_manifest.calico_crds
+
+  lifecycle {
+    destroy = false
+  }
 }
 
 resource "helm_release" "calico" {
-  depends_on = [kubectl_manifest.calico_crds]
+  depends_on = [kubectl_manifest.calico_crd]
 
   name       = local.calico_app.metadata.name
   repository = local.calico_app.spec.source.repoURL

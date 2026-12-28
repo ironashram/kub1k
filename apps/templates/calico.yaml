@@ -20,10 +20,10 @@ spec:
       kind: Installation
       managedFieldsManagers:
         - operator
-  source:
+  source: &operator
     chart: tigera-operator
-    repoURL: https://docs.projectcalico.org/charts
-    targetRevision: 3.33.1
+    repoURL: &repository https://docs.projectcalico.org/charts
+    targetRevision: &version 3.33.1
     helm:
       releaseName: tigera-operator
       valuesObject:
@@ -47,6 +47,11 @@ spec:
         kubernetesServiceEndpoint:
           host: "127.0.0.1"
           port: "6443"
+  sources:
+    - chart: crd.projectcalico.org.v1
+      repoURL: *repository
+      targetRevision: *version
+    - *operator
   destination:
     name: in-cluster
     namespace: tigera-operator
