@@ -37,7 +37,6 @@ The following components are part of this setup:
 | Grafana                             | https://github.com/grafana/grafana                                        |
 | node-exporter                       | https://github.com/prometheus/node_exporter                               |
 | kube-state-metrics                  | https://github.com/kubernetes/kube-state-metrics                          |
-| Prometheus Pushgateway              | https://github.com/prometheus/pushgateway                                 |
 | Custom Helm charts                  | https://github.com/ironashram/kub1k/tree/main/charts                      |
 
 ## Repository layout

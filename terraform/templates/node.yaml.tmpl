@@ -65,21 +65,6 @@ systemd:
       mask: true
     - name: systemd-sysupdate.timer
       mask: true
-    - name: iscsi-init.service
-      enabled: true
-      contents: |
-        [Unit]
-        Description=Generate iSCSI initiator name on first boot
-        Before=iscsid.service
-        ConditionPathExists=!/etc/iscsi/initiatorname.iscsi
-        [Service]
-        Type=oneshot
-        RemainAfterExit=true
-        ExecStart=/bin/sh -c 'mkdir -p /etc/iscsi && echo "InitiatorName=$(/sbin/iscsi-iname)" > /etc/iscsi/initiatorname.iscsi'
-        [Install]
-        WantedBy=multi-user.target
-    - name: iscsid.service
-      enabled: true
     - name: fstrim.timer
       enabled: true
     - name: getty@.service

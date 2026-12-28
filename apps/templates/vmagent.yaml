@@ -274,26 +274,6 @@ spec:
                   target_label: container
                 - source_labels: [__meta_kubernetes_endpointslice_port_name]
                   target_label: endpoint
-            - job_name: honor-labels-services
-              honor_labels: true
-              kubernetes_sd_configs:
-                - role: endpointslice
-              relabel_configs:
-                - source_labels: [__meta_kubernetes_namespace, __meta_kubernetes_service_name, __meta_kubernetes_endpointslice_port_name]
-                  regex: monitoring;prometheus-pushgateway;http
-                  action: keep
-                - source_labels: [__meta_kubernetes_service_name]
-                  target_label: job
-                - source_labels: [__meta_kubernetes_namespace]
-                  target_label: namespace
-                - source_labels: [__meta_kubernetes_service_name]
-                  target_label: service
-                - source_labels: [__meta_kubernetes_pod_name]
-                  target_label: pod
-                - source_labels: [__meta_kubernetes_pod_container_name]
-                  target_label: container
-                - source_labels: [__meta_kubernetes_endpointslice_port_name]
-                  target_label: endpoint
             - job_name: n42-gateway
               honor_labels: true
               kubernetes_sd_configs:
