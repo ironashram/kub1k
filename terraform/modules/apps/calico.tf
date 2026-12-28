@@ -24,14 +24,6 @@ resource "kubectl_manifest" "calico_crd" {
   }
 }
 
-removed {
-  from = kubectl_manifest.calico_crds
-
-  lifecycle {
-    destroy = false
-  }
-}
-
 resource "helm_release" "calico" {
   depends_on = [kubectl_manifest.calico_crd]
 
