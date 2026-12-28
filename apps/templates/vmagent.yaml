@@ -1,4 +1,4 @@
-{{- range $shard := list "a" "b" }}
+{{- range $shard := list "a" }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application

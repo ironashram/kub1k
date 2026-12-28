@@ -1,4 +1,4 @@
-{{- range $shard := list "a" "b" }}
+{{- range $shard := list "a" }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -51,7 +51,6 @@ spec:
             url: https://vm.{{ $.Values.internalDomain }}
           notifiers:
             - url: http://alertmanager-0.alertmanager-headless.monitoring.svc:9093
-            - url: http://alertmanager-1.alertmanager-headless.monitoring.svc:9093
           resources:
             requests:
               cpu: 50m
